@@ -1,220 +1,85 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Peta Persebaran Penduduk Kota Bandung 2026</title>
-
-<link rel="stylesheet"
-href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f1f5f9;
-}
-
-header {
-  background: #174a75;
-  color: white;
-  text-align: center;
-  padding: 22px 12px;
-}
-
-header h2 {
-  margin: 0 0 8px;
-  font-size: 23px;
-}
-
-header p {
-  margin: 0;
-  font-size: 14px;
-}
-
-.info {
-  background: white;
-  padding: 12px;
-  text-align: center;
-  color: #334155;
-  font-size: 14px;
-}
-
-#map {
-  width: 100%;
-  height: 72vh;
-  min-height: 450px;
-}
-
-.legend {
-  background: white;
-  padding: 12px;
-  line-height: 1.8;
-  border-radius: 8px;
-  box-shadow: 0 1px 6px #999;
-}
-
-.color {
-  display: inline-block;
-  width: 15px;
-  height: 13px;
-  margin-right: 7px;
-}
-
-footer {
-  background: #174a75;
-  color: white;
-  padding: 15px;
-  text-align: center;
-  font-size: 12px;
-}
+*{box-sizing:border-box} body{margin:0;font-family:Arial,sans-serif;background:#f3f6fa;color:#172033}
+header{background:#174a75;color:white;text-align:center;padding:20px 12px}
+header h1{font-size:22px;margin:0 0 7px} header p{margin:0;font-size:13px}
+.summary{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;background:white;padding:12px}
+.stat{padding:9px 15px;background:#eef5fb;border-radius:8px;text-align:center}
+.stat b{display:block;font-size:18px;color:#174a75}.stat span{font-size:12px;color:#475569}
+#status{padding:10px;text-align:center;background:#fff;font-size:13px}
+#map{height:72vh;min-height:470px;width:100%}
+.legend{background:white;padding:10px 12px;line-height:1.65;border-radius:7px;box-shadow:0 1px 6px #999;font-size:12px}
+.swatch{display:inline-block;width:14px;height:12px;margin-right:6px}
+footer{text-align:center;background:#174a75;color:white;padding:13px;font-size:12px}
 </style>
 </head>
-
 <body>
-
-<header>
-  <h2>PETA PERSEBARAN PENDUDUK</h2>
-  <p>KOTA BANDUNG TAHUN 2026</p>
-  <p>Visualisasi berdasarkan wilayah kelurahan</p>
-</header>
-
-<div class="info" id="status">
-  Sedang memuat batas wilayah kelurahan Kota Bandung...
+<header><h1>PETA PERSEBARAN PENDUDUK</h1><p>KOTA BANDUNG • TAHUN 2026 • SEMESTER 1</p></header>
+<div class="summary">
+ <div class="stat"><b id="total">2.615.070</b><span>Total penduduk (jiwa)</span></div>
+ <div class="stat"><b>30</b><span>Kecamatan</span></div>
+ <div class="stat"><b>2026</b><span>Tahun data</span></div>
 </div>
-
+<div id="status">Memuat batas kecamatan dan data penduduk...</div>
 <div id="map"></div>
-
-<footer>
-  Sumber batas wilayah: GeoJSON Administrasi Kota Bandung.
-  <br>
-  Peta dasar: OpenStreetMap | Visualisasi: Leaflet
-</footer>
-
+<footer>Data penduduk: file Open Data Kota Bandung yang diunggah pengguna (Semester 1 2026). Batas wilayah: GeoJSON tryfatur/geojson-bandung. Peta dasar © OpenStreetMap.</footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 <script>
-const map = L.map('map').setView([-6.9175, 107.6191], 12);
-
-L.tileLayer(
-  'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-  {
-    attribution: '&copy; OpenStreetMap'
-  }
-).addTo(map);
-
-// Sumber batas 151 kelurahan Kota Bandung
-const geoURL =
-'https://raw.githubusercontent.com/tryfatur/geojson-bandung/master/3273-kota-bandung-level-kelurahan.json';
-
-function cariNama(properties) {
-  const pilihan = [
-    'WADMKD',
-    'NAMOBJ',
-    'nama_kelurahan',
-    'kelurahan',
-    'name',
-    'NAME',
-    'NAMKEL'
-  ];
-
-  for (const key of pilihan) {
-    if (properties[key]) return properties[key];
-  }
-
-  for (const key in properties) {
-    if (/kelurahan|wadmkd|namkel/i.test(key)) {
-      return properties[key];
-    }
-  }
-
-  return 'Wilayah kelurahan';
+const map=L.map('map').setView([-6.9175,107.6191],12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap'}).addTo(map);
+const geoURL='https://raw.githubusercontent.com/tryfatur/geojson-bandung/master/3273-kota-bandung-level-kecamatan.json';
+function norm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/kecamatan/g,'').replace(/[^a-z0-9]/g,'')}
+function getName(p){
+ const keys=['WADMKC','NAMOBJ','nama_kecamatan','kecamatan','name','NAME','NAMKEC'];
+ for(const k of keys) if(p[k]) return p[k];
+ for(const k of Object.keys(p)) if(/kecamatan|wadmkc|namkec/i.test(k)) return p[k];
+ return '';
 }
-
-function gaya(feature) {
-  return {
-    color: '#ffffff',
-    weight: 1.2,
-    fillColor: '#60a5fa',
-    fillOpacity: 0.65
-  };
+function color(v,max){
+ const r=v/max;
+ if(r>=.85)return '#800026';
+ if(r>=.70)return '#BD0026';
+ if(r>=.55)return '#E31A1C';
+ if(r>=.40)return '#FC4E2A';
+ if(r>=.25)return '#FD8D3C';
+ return '#FEB24C';
 }
-
-fetch(geoURL)
-.then(response => {
-  if (!response.ok) {
-    throw new Error('Data batas wilayah gagal diunduh');
+Promise.all([
+ fetch(geoURL).then(r=>{if(!r.ok)throw Error('GeoJSON gagal dimuat');return r.json()}),
+ fetch('data_penduduk_bandung_2026.csv').then(r=>{if(!r.ok)throw Error('File CSV belum ditemukan. Pastikan diunggah dengan nama data_penduduk_bandung_2026.csv');return r.text()})
+]).then(([geo,csv])=>{
+ const rows=Papa.parse(csv,{header:true,skipEmptyLines:true}).data;
+ const lookup={};
+ rows.forEach(x=>lookup[norm(x.kecamatan)]={jumlah:Number(x.jumlah_penduduk),tahun:x.tahun,semester:x.semester});
+ const max=Math.max(...Object.values(lookup).map(x=>x.jumlah));
+ const layer=L.geoJSON(geo,{
+  style:f=>{
+   const d=lookup[norm(getName(f.properties||{}))];
+   return {color:'#fff',weight:1.4,fillColor:d?color(d.jumlah,max):'#b8c2cc',fillOpacity:.78};
+  },
+  onEachFeature:(f,l)=>{
+   const nama=getName(f.properties||{})||'Nama kecamatan tidak terbaca';
+   const d=lookup[norm(nama)];
+   l.bindPopup(d?`<b>Kecamatan ${nama}</b><br>Jumlah penduduk: <b>${d.jumlah.toLocaleString('id-ID')} jiwa</b><br>Tahun: ${d.tahun}, Semester ${d.semester}`:`<b>${nama}</b><br>Data penduduk tidak cocok dengan nama wilayah pada GeoJSON.`);
+   l.on({mouseover:e=>e.target.setStyle({weight:3,color:'#222',fillOpacity:.95}),mouseout:e=>layer.resetStyle(e.target)});
   }
-  return response.json();
-})
-.then(data => {
-
-  const wilayah = L.geoJSON(data, {
-    style: gaya,
-
-    onEachFeature: function(feature, layer) {
-
-      const nama = cariNama(feature.properties || {});
-
-      layer.bindPopup(`
-        <b>Kelurahan ${nama}</b><br>
-        Kota Bandung<br>
-        Tahun peta: 2026<br>
-        Jumlah penduduk: Data belum dimasukkan
-      `);
-
-      layer.on({
-        mouseover: function(e) {
-          e.target.setStyle({
-            weight: 3,
-            color: '#174a75',
-            fillOpacity: 0.9
-          });
-        },
-
-        mouseout: function(e) {
-          wilayah.resetStyle(e.target);
-        }
-      });
-    }
-  }).addTo(map);
-
-  map.fitBounds(wilayah.getBounds());
-
-  document.getElementById('status').innerText =
-    'Peta batas wilayah kelurahan berhasil dimuat. Klik wilayah untuk melihat informasi.';
-
-})
-.catch(error => {
-  document.getElementById('status').innerText =
-    'Gagal memuat peta: ' + error.message;
-
-  console.error(error);
+ }).addTo(map);
+ map.fitBounds(layer.getBounds());
+ const cocok=rows.filter(x=>lookup[norm(x.kecamatan)]).length;
+ document.getElementById('status').textContent=`Data penduduk berhasil dimuat: ${rows.length} kecamatan. Klik wilayah untuk melihat jumlah penduduk.`;
+}).catch(e=>{
+ document.getElementById('status').textContent='Belum berhasil memuat peta: '+e.message;
+ console.error(e);
 });
-
-// Legenda
-const legend = L.control({ position: 'bottomright' });
-
-legend.onAdd = function() {
-  const div = L.DomUtil.create('div', 'legend');
-
-  div.innerHTML = `
-    <b>Keterangan Peta</b><br>
-    <span class="color" style="background:#60a5fa"></span>
-    Wilayah kelurahan<br>
-    <span class="color" style="background:#ffffff;border:1px solid #aaa"></span>
-    Batas wilayah<br>
-    <small>Data penduduk belum dimasukkan</small>
-  `;
-
-  return div;
-};
-
+const legend=L.control({position:'bottomright'});
+legend.onAdd=()=>{const d=L.DomUtil.create('div','legend');d.innerHTML='<b>Jumlah penduduk</b><br><span class="swatch" style="background:#800026"></span>Sangat tinggi<br><span class="swatch" style="background:#BD0026"></span>Tinggi<br><span class="swatch" style="background:#E31A1C"></span>Menengah atas<br><span class="swatch" style="background:#FC4E2A"></span>Menengah<br><span class="swatch" style="background:#FD8D3C"></span>Menengah bawah<br><span class="swatch" style="background:#FEB24C"></span>Lebih rendah<br><small>Warna dikelompokkan dari jumlah jiwa.</small>';return d};
 legend.addTo(map);
-
 </script>
-</body>
-</html>
+</body></html>
