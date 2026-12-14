@@ -1,0 +1,60 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Peta Digital Indonesia</title>
+
+  <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+    }
+
+    h2 {
+      text-align: center;
+      padding: 10px;
+    }
+
+    #map {
+      height: 550px;
+      width: 100%;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h2>Peta Digital Indonesia</h2>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    // Menampilkan peta Indonesia
+    var map = L.map('map').setView([-2.5, 118], 5);
+
+    // Menggunakan peta OpenStreetMap
+    L.tileLayer(
+      'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      {
+        attribution: '&copy; OpenStreetMap'
+      }
+    ).addTo(map);
+
+    // Titik lokasi contoh
+    L.marker([-6.9175, 107.6191])
+      .addTo(map)
+      .bindPopup('Kota Bandung');
+
+    L.marker([-6.2088, 106.8456])
+      .addTo(map)
+      .bindPopup('DKI Jakarta');
+  </script>
+
+</body>
+</html>
