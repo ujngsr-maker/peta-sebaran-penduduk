@@ -1,85 +1,80 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Peta Persebaran Penduduk Kota Bandung 2026</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peta Sebaran Penduduk DKI Jakarta</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-*{box-sizing:border-box} body{margin:0;font-family:Arial,sans-serif;background:#f3f6fa;color:#172033}
-header{background:#174a75;color:white;text-align:center;padding:20px 12px}
-header h1{font-size:22px;margin:0 0 7px} header p{margin:0;font-size:13px}
-.summary{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;background:white;padding:12px}
-.stat{padding:9px 15px;background:#eef5fb;border-radius:8px;text-align:center}
-.stat b{display:block;font-size:18px;color:#174a75}.stat span{font-size:12px;color:#475569}
-#status{padding:10px;text-align:center;background:#fff;font-size:13px}
-#map{height:72vh;min-height:470px;width:100%}
-.legend{background:white;padding:10px 12px;line-height:1.65;border-radius:7px;box-shadow:0 1px 6px #999;font-size:12px}
-.swatch{display:inline-block;width:14px;height:12px;margin-right:6px}
-footer{text-align:center;background:#174a75;color:white;padding:13px;font-size:12px}
-</style>
-</head>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#172033}
+header{background:#12345a;color:white;padding:22px 24px}header h1{margin:0 0 7px;font-size:24px}header p{margin:0;color:#d9e7f7}
+.wrap{max-width:1200px;margin:18px auto;padding:0 14px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.stat{background:white;border-radius:12px;padding:15px;box-shadow:0 2px 10px #142b4610}.stat small{color:#64748b}.stat strong{display:block;font-size:22px;margin-top:5px}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.controls input,.controls select{padding:11px;border:1px solid #cbd5e1;border-radius:8px;background:white;min-width:220px}
+#map{height:620px;border-radius:14px;box-shadow:0 2px 12px #142b4618;background:#eaf0f5}
+.note{background:#fff8e6;border:1px solid #f3d28b;border-radius:10px;padding:13px;margin:14px 0;color:#704d00;line-height:1.5}
+.legend{background:white;padding:10px 12px;border-radius:8px;line-height:1.7;box-shadow:0 1px 5px #0002}.swatch{display:inline-block;width:13px;height:13px;margin-right:6px;border-radius:2px}
+footer{font-size:12px;color:#64748b;padding:18px 2px;line-height:1.6}
+@media(max-width:650px){.stats{grid-template-columns:1fr}#map{height:520px}}
+</style></head>
 <body>
-<header><h1>PETA PERSEBARAN PENDUDUK</h1><p>KOTA BANDUNG • TAHUN 2026 • SEMESTER 1</p></header>
-<div class="summary">
- <div class="stat"><b id="total">2.615.070</b><span>Total penduduk (jiwa)</span></div>
- <div class="stat"><b>30</b><span>Kecamatan</span></div>
- <div class="stat"><b>2026</b><span>Tahun data</span></div>
+<header><h1>Peta Sebaran Penduduk DKI Jakarta</h1><p>Peta interaktif berdasarkan 44 kecamatan • Data tahun 2025</p></header>
+<div class="wrap">
+<div class="stats">
+ <div class="stat"><small>Jumlah kecamatan</small><strong id="nKec">44</strong></div>
+ <div class="stat"><small>Data penduduk terisi</small><strong id="nData">Memuat…</strong></div>
+ <div class="stat"><small>Total penduduk dari data terisi</small><strong id="total">Memuat…</strong></div>
 </div>
-<div id="status">Memuat batas kecamatan dan data penduduk...</div>
+<div class="controls">
+ <input id="cari" placeholder="Cari nama kecamatan…">
+ <select id="kota"><option value="">Semua wilayah administrasi</option>
+ <option>Jakarta Pusat</option><option>Jakarta Utara</option><option>Jakarta Barat</option><option>Jakarta Selatan</option><option>Jakarta Timur</option><option>Kepulauan Seribu</option></select>
+</div>
+<div class="note" id="status">Memuat peta dan data…</div>
 <div id="map"></div>
-<footer>Data penduduk: file Open Data Kota Bandung yang diunggah pengguna (Semester 1 2026). Batas wilayah: GeoJSON tryfatur/geojson-bandung. Peta dasar © OpenStreetMap.</footer>
+<footer>Sumber batas wilayah: GeoJSON kecamatan DKI Jakarta dari SakifAbdillah/jakartaKecamatanGeoJSON. Data angka yang sudah terisi bersumber dari DKB Semester 1 Tahun 2025, Suku Dinas Dukcapil Jakarta Pusat. Baris kosong belum diisi dan tidak boleh dianggap nol. Lengkapi CSV untuk menampilkan sebaran penduduk seluruh DKI Jakarta.</footer>
+</div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 <script>
-const map=L.map('map').setView([-6.9175,107.6191],12);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap'}).addTo(map);
-const geoURL='https://raw.githubusercontent.com/tryfatur/geojson-bandung/master/3273-kota-bandung-level-kecamatan.json';
-function norm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/kecamatan/g,'').replace(/[^a-z0-9]/g,'')}
-function getName(p){
- const keys=['WADMKC','NAMOBJ','nama_kecamatan','kecamatan','name','NAME','NAMKEC'];
- for(const k of keys) if(p[k]) return p[k];
- for(const k of Object.keys(p)) if(/kecamatan|wadmkc|namkec/i.test(k)) return p[k];
- return '';
+const map=L.map('map').setView([-6.2,106.83],10);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+let rows=[], geoLayer=null, features=[];
+const norm=s=>(s||'').toString().toUpperCase().replace(/KEC\\.?\\s*/g,'').replace(/[^A-Z0-9]/g,'');
+const fmt=n=>Number(n).toLocaleString('id-ID');
+function getName(p){for(const k of ['name','NAME','NAMOBJ','NAMKEC','WADMKC','kecamatan','KECAMATAN','district','DISTRICT'])if(p[k])return p[k];return ''}
+function getCity(p){return p.WADMKK||p.NAMKAB||p.kota||p.city||p.KABUPATEN||''}
+function popFor(name){return rows.find(r=>norm(r.kecamatan)===norm(name)&&r.jumlah_penduduk!=='')?.jumlah_penduduk}
+function color(v){if(v==null||v==='')return '#cbd5e1';v=+v;return v>200000?'#7f1d1d':v>150000?'#b91c1c':v>100000?'#ef4444':v>50000?'#fb923c':'#facc15'}
+function style(feature){let n=getName(feature.properties||{}),v=popFor(n);return {color:'#fff',weight:1.2,fillColor:color(v),fillOpacity:.78}}
+function render(){
+ if(geoLayer)geoLayer.remove();
+ const q=norm(document.getElementById('cari').value),city=document.getElementById('kota').value;
+ const filtered=features.filter(ft=>{
+   const p=ft.properties||{},name=getName(p),row=rows.find(r=>norm(r.kecamatan)===norm(name));
+   const okName=!q||norm(name).includes(q);
+   const okCity=!city|| (row&&row.kota_administrasi===city);
+   return okName&&okCity;
+ });
+ geoLayer=L.geoJSON({type:'FeatureCollection',features:filtered},{style:style,onEachFeature:(ft,l)=>{
+  const p=ft.properties||{},name=getName(p),r=rows.find(x=>norm(x.kecamatan)===norm(name));
+  const v=r&&r.jumlah_penduduk!==''?fmt(r.jumlah_penduduk):'Belum tersedia';
+  l.bindPopup(`<b>${name||'Kecamatan'}</b><br>${r?r.kota_administrasi:getCity(p)}<br>Jumlah penduduk: <b>${v}</b><br>Data: ${r?r.status_data:'Belum dicocokkan'}`);
+ }}).addTo(map);
+ if(filtered.length)map.fitBounds(geoLayer.getBounds(),{padding:[15,15]});
 }
-function color(v,max){
- const r=v/max;
- if(r>=.85)return '#800026';
- if(r>=.70)return '#BD0026';
- if(r>=.55)return '#E31A1C';
- if(r>=.40)return '#FC4E2A';
- if(r>=.25)return '#FD8D3C';
- return '#FEB24C';
-}
-Promise.all([
- fetch(geoURL).then(r=>{if(!r.ok)throw Error('GeoJSON gagal dimuat');return r.json()}),
- fetch('data_penduduk_bandung_2026.csv').then(r=>{if(!r.ok)throw Error('File CSV belum ditemukan. Pastikan diunggah dengan nama data_penduduk_bandung_2026.csv');return r.text()})
-]).then(([geo,csv])=>{
- const rows=Papa.parse(csv,{header:true,skipEmptyLines:true}).data;
- const lookup={};
- rows.forEach(x=>lookup[norm(x.kecamatan)]={jumlah:Number(x.jumlah_penduduk),tahun:x.tahun,semester:x.semester});
- const max=Math.max(...Object.values(lookup).map(x=>x.jumlah));
- const layer=L.geoJSON(geo,{
-  style:f=>{
-   const d=lookup[norm(getName(f.properties||{}))];
-   return {color:'#fff',weight:1.4,fillColor:d?color(d.jumlah,max):'#b8c2cc',fillOpacity:.78};
-  },
-  onEachFeature:(f,l)=>{
-   const nama=getName(f.properties||{})||'Nama kecamatan tidak terbaca';
-   const d=lookup[norm(nama)];
-   l.bindPopup(d?`<b>Kecamatan ${nama}</b><br>Jumlah penduduk: <b>${d.jumlah.toLocaleString('id-ID')} jiwa</b><br>Tahun: ${d.tahun}, Semester ${d.semester}`:`<b>${nama}</b><br>Data penduduk tidak cocok dengan nama wilayah pada GeoJSON.`);
-   l.on({mouseover:e=>e.target.setStyle({weight:3,color:'#222',fillOpacity:.95}),mouseout:e=>layer.resetStyle(e.target)});
-  }
- }).addTo(map);
- map.fitBounds(layer.getBounds());
- const cocok=rows.filter(x=>lookup[norm(x.kecamatan)]).length;
- document.getElementById('status').textContent=`Data penduduk berhasil dimuat: ${rows.length} kecamatan. Klik wilayah untuk melihat jumlah penduduk.`;
-}).catch(e=>{
- document.getElementById('status').textContent='Belum berhasil memuat peta: '+e.message;
- console.error(e);
-});
-const legend=L.control({position:'bottomright'});
-legend.onAdd=()=>{const d=L.DomUtil.create('div','legend');d.innerHTML='<b>Jumlah penduduk</b><br><span class="swatch" style="background:#800026"></span>Sangat tinggi<br><span class="swatch" style="background:#BD0026"></span>Tinggi<br><span class="swatch" style="background:#E31A1C"></span>Menengah atas<br><span class="swatch" style="background:#FC4E2A"></span>Menengah<br><span class="swatch" style="background:#FD8D3C"></span>Menengah bawah<br><span class="swatch" style="background:#FEB24C"></span>Lebih rendah<br><small>Warna dikelompokkan dari jumlah jiwa.</small>';return d};
-legend.addTo(map);
-</script>
-</body></html>
+Papa.parse('data_penduduk_jakarta_2025.csv',{download:true,header:true,skipEmptyLines:true,complete:r=>{
+ rows=r.data;
+ const filled=rows.filter(x=>x.jumlah_penduduk!=='');
+ const total=filled.reduce((s,x)=>s+Number(x.jumlah_penduduk),0);
+ document.getElementById('nData').textContent=filled.length+' / 44';
+ document.getElementById('total').textContent=fmt(total);
+ document.getElementById('status').textContent=`CSV terbaca. ${filled.length} dari 44 kecamatan sudah memiliki angka penduduk. Wilayah berwarna abu-abu berarti datanya belum diisi.`;
+ render();
+},error:()=>document.getElementById('status').textContent='CSV tidak terbaca. Pastikan file CSV berada satu folder dengan index.html.'});
+fetch('https://raw.githubusercontent.com/SakifAbdillah/jakartaKecamatanGeoJSON/master/kecamatan.geojson')
+.then(r=>{if(!r.ok)throw new Error('GeoJSON tidak dapat diunduh');return r.json()})
+.then(g=>{features=g.features||[];if(!geoLayer)render();})
+.catch(e=>document.getElementById('status').textContent='Batas peta gagal dimuat. Periksa koneksi internet atau sumber GeoJSON.');
+document.getElementById('cari').addEventListener('input',render);
+document.getElementById('kota').addEventListener('change',render);
+</script></body></html>
